@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0f;
+  --color-ink-soft: #12121a;
+  --color-surface: #16161f;
+  --color-surface-elevated: #1c1c27;
+  --color-surface-hover: #22222e;
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border-hover: rgba(255, 255, 255, 0.12);
+  --color-text: #e8e6e1;
+  --color-text-muted: #8a8891;
+  --color-gold: #d4a313;
+  --color-gold-soft: #e8c96a;
+  --color-gold-dim: rgba(212, 163, 19, 0.15);
+  --color-emerald: #10b981;
+  --color-emerald-dim: rgba(16, 185, 129, 0.15);
+  --color-rose: #f43f5e;
+  --color-rose-dim: rgba(244, 63, 94, 0.15);
+  --color-blue: #3b82f6;
+  --color-blue-dim: rgba(59, 130, 246, 0.15);
+  --color-amber: #f59e0b;
+  --color-amber-dim: rgba(245, 158, 11, 0.15);
+
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", "Instrument Serif", serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.12) transparent; }
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--color-ink);
+  color: var(--color-text);
+}
+
+.glass-panel {
+  background: rgba(22, 22, 31, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border);
+}
+
+.card-glow {
+  box-shadow: 0 0 0 1px var(--color-border), 0 1px 3px rgba(0,0,0,0.4);
+}
+.card-glow:hover {
+  box-shadow: 0 0 0 1px var(--color-border-hover), 0 8px 24px rgba(0,0,0,0.5);
+}
+
+.accent-line {
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-gold) 0%, transparent 100%);
+}
+
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 9999px; }
+
+@keyframes fadeIn { from { opacity:0; transform: translateY(8px);} to { opacity:1; transform: translateY(0);} }
+.animate-fadeIn { animation: fadeIn .4s ease-out; }
+
+@keyframes shimmer { 0% { background-position: -200% 0;} 100% { background-position: 200% 0;} }
+.skeleton { background: linear-gradient(90deg, #1c1c27 25%, #22222e 50%, #1c1c27 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
