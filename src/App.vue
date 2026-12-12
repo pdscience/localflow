@@ -69,9 +69,6 @@ const nav = [
     <!-- Sidebar -->
     <aside v-if="route.name !== 'login'" class="hidden lg:flex w-64 flex-col border-r border-border bg-ink-soft/80 backdrop-blur sticky top-0 h-screen">
       <div class="p-6 flex items-center gap-3">
-        <div class="w-10 h-10 mx-0 rounded-lg border-2 border-primary shadow-lg shadow-accent/20 bg-ink">
-          <img src="@/assets/login Pulsar GO.png" alt="Pulsar GO" class="w-full h-full rounded-md object-contain p-0" />
-        </div>
         <div>
           <p class="font-display text-lg text-text leading-none">Pulsar GO</p>
           <p class="text-[10px] text-text-muted tracking-widest uppercase mt-1">Presença digital local que traz clientes</p>

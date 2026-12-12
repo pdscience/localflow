@@ -26,7 +26,7 @@ const submit = () => {
     error.value = "Nome obrigatório";
     return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+  if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
     error.value = "E-mail inválido";
     return;
   }
@@ -64,7 +64,7 @@ const submit = () => {
           <input v-model="form.name" name="name" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
-          <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">E-mail *</span>
+          <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">E-mail</span>
           <input v-model="form.email" name="email" type="email" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
@@ -101,8 +101,15 @@ const submit = () => {
       </div>
 
       <label class="block">
-        <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Observações internas</span>
-        <textarea v-model="form.internalNotes" name="internalNotes" rows="2" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50"></textarea>
+        <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Anotações internas da agência</span>
+        <textarea v-model="form.internalNotes" name="internalNotes" rows="3" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" placeholder="Tipo de anotação — Exemplo:
+• Como o cliente foi conquistado: 'Cliente conquistado via indicação do João Silva'
+• Observações de pagamento: 'Prefere pagar por Pix até o dia 10 de cada mês'
+• Contato alternativo: 'Falar sempre com a secretária, não com o dono'
+• Histórico de negociações: 'Desconto de 10% concedido nos primeiros 3 meses'
+• Observações técnicas: 'Site hospedado em servidor próprio do cliente'
+• Próximas ações: 'Lembrar de renovar o domínio em março/2027'"></textarea>
+        <p class="text-[10px] text-text-muted mt-1">Apenas a agência vê estas anotações. O cliente não tem acesso.</p>
       </label>
 
       <p v-if="error" class="text-sm text-rose bg-rose-dim rounded-lg px-3 py-2">{{ error }}</p>
