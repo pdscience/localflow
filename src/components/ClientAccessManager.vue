@@ -219,14 +219,14 @@ const confirmToggle = async (row: ClientAccessRow) => {
         }}</code>
         <button
           type="button"
-          class="text-xs px-2 py-1 rounded-md border border-border hover:border-gold/40 hover:text-gold transition-colors"
+          class="text-xs px-2 py-1 rounded-md border border-border hover:border-primary/40 hover:text-accent transition-colors"
           @click="copyTempPassword"
         >
           {{ copied ? "Copiado" : "Copiar" }}
         </button>
         <button
           type="button"
-          class="text-xs px-2 py-1 rounded-md bg-gold text-ink font-medium hover:bg-gold-soft transition-colors"
+          class="text-xs px-2 py-1 rounded-md bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors"
           @click="dismissTempPassword"
         >
           Já entreguei
@@ -252,12 +252,12 @@ const confirmToggle = async (row: ClientAccessRow) => {
           type="email"
           :disabled="submitting"
           placeholder="cliente@empresa.com"
-          class="flex-1 min-w-[220px] bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 disabled:opacity-60"
+          class="flex-1 min-w-[220px] bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 disabled:opacity-60"
         />
         <button
           type="submit"
           :disabled="submitting"
-          class="px-3 py-2 rounded-lg bg-gold text-ink text-xs font-medium hover:bg-gold-soft disabled:opacity-60"
+          class="px-3 py-2 rounded-lg bg-gradient-btn text-ink text-xs font-medium hover:opacity-90 disabled:opacity-60"
         >
           {{ submitting ? "Criando acesso…" : "Criar acesso" }}
         </button>

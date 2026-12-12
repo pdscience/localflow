@@ -69,22 +69,22 @@ const nav = [
     <!-- Sidebar -->
     <aside v-if="route.name !== 'login'" class="hidden lg:flex w-64 flex-col border-r border-border bg-ink-soft/80 backdrop-blur sticky top-0 h-screen">
       <div class="p-6 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold to-gold/60 flex items-center justify-center shadow-lg shadow-gold/20">
-          <svg class="w-5 h-5 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <div class="w-10 h-10 mx-0 rounded-lg border-2 border-primary shadow-lg shadow-accent/20 bg-ink">
+          <img src="@/assets/login Pulsar GO.png" alt="Pulsar GO" class="w-full h-full rounded-md object-contain p-0" />
         </div>
         <div>
-          <p class="font-display text-lg text-text leading-none">LocalFlow</p>
-          <p class="text-[10px] text-text-muted tracking-widest uppercase mt-1">Presença Digital</p>
+          <p class="font-display text-lg text-text leading-none">Pulsar GO</p>
+          <p class="text-[10px] text-text-muted tracking-widest uppercase mt-1">Presença digital local que traz clientes</p>
         </div>
       </div>
-      <div class="mx-6 h-px bg-gradient-to-r from-gold/40 to-transparent" />
+      <div class="mx-6 h-px bg-gradient-to-r from-primary/40 to-transparent" />
       <nav class="flex-1 p-3 space-y-1 mt-2 overflow-y-auto">
         <RouterLink
           v-for="n in nav"
           :key="n.name"
           :to="{ name: n.name }"
           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all"
-          :class="route.name === n.name ? 'bg-gold-dim text-gold font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
+          :class="route.name === n.name ? 'bg-primary-dim text-accent font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" :d="n.icon"/></svg>
           {{ n.label }}
@@ -93,7 +93,7 @@ const nav = [
       </nav>
       <div class="p-4 border-t border-border">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald to-blue flex items-center justify-center text-xs font-bold text-ink">{{ (auth.user?.email ?? "AG").slice(0, 2).toUpperCase() }}</div>
+          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan to-accent flex items-center justify-center text-xs font-bold text-ink">{{ (auth.user?.email ?? "AG").slice(0, 2).toUpperCase() }}</div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium truncate">{{ store.settings?.agency ?? "Gestor" }}</p>
             <p class="text-[11px] text-text-muted truncate">{{ auth.user?.email ?? "—" }}</p>
@@ -108,12 +108,12 @@ const nav = [
     <!-- Main -->
     <main class="flex-1 min-w-0 flex flex-col">
       <header class="sticky top-0 z-20 border-b border-border bg-ink/80 backdrop-blur px-6 py-4 flex items-center gap-4">
-        <div class="lg:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-gold to-gold/60 flex items-center justify-center">
+        <div class="lg:hidden w-10 h-10 rounded-xl bg-gradient-btn flex items-center justify-center">
           <svg class="w-5 h-5 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
         </div>
         <div class="flex-1">
-          <h1 class="font-display text-2xl text-text">LocalFlow</h1>
-          <p class="text-xs text-text-muted">Painel de presença digital local</p>
+          <h1 class="font-display text-2xl text-text">Pulsar GO</h1>
+          <p class="text-xs text-text-muted">Presença digital local que traz clientes</p>
         </div>
         <div v-if="route.name === 'dashboard' || route.name === 'clients'" class="hidden md:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2 w-72">
           <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -126,7 +126,7 @@ const nav = [
           </button>
           <div v-if="alertsOpen" class="absolute right-0 top-12 z-30 w-80 max-h-96 overflow-y-auto custom-scrollbar glass-panel rounded-xl p-3 space-y-2 shadow-2xl">
             <p class="text-xs uppercase tracking-wider text-text-muted px-1">Pendências críticas ({{ alerts.length }})</p>
-            <button v-for="alert in alerts" :key="alert.id" @click="openAlert(alert)" class="w-full text-left bg-surface rounded-lg p-3 border border-border hover:border-gold/40 transition-colors">
+            <button v-for="alert in alerts" :key="alert.id" @click="openAlert(alert)" class="w-full text-left bg-surface rounded-lg p-3 border border-border hover:border-primary/40 transition-colors">
               <div class="flex items-center justify-between gap-2">
                 <p class="text-sm font-medium">{{ alert.label }}</p>
                 <span class="text-[10px] px-2 py-0.5 rounded-full" :class="alert.severity === 'high' ? 'bg-rose-dim text-rose' : 'bg-amber-dim text-amber'">{{ alert.severity === 'high' ? 'alta' : 'média' }}</span>
@@ -144,7 +144,7 @@ const nav = [
           :key="n.name"
           :to="{ name: n.name }"
           class="px-3 py-1.5 text-xs rounded-md whitespace-nowrap transition-colors"
-          :class="route.name === n.name ? 'bg-gold-dim text-gold font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
+          :class="route.name === n.name ? 'bg-primary-dim text-accent font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
         >{{ n.label }}<span v-if="n.name === 'inbox' && pendingClientRequests > 0" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-dim text-rose font-bold">{{ pendingClientRequests }}</span></RouterLink>
       </nav>
 

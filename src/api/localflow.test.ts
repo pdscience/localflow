@@ -26,6 +26,9 @@ const client: ClientRow = {
   plan_id: "pro",
   status: "active",
   created_at: "2026-02-20",
+  google_location_id: null,
+  google_place_id: null,
+  google_reconciled_at: null,
 };
 
 const rows: BootstrapRows = {
@@ -71,11 +74,13 @@ const rows: BootstrapRows = {
       posts: 8,
       completeness: 96,
       verified: true,
+      profile_url: null,
+      last_synced_at: null,
     } satisfies GoogleRow,
   ],
   reviews: [
-    { id: "r1", client_id: "c1", author: "Beatriz", rating: 5, text: "Ótima", date: "2026-11-20", replied: true } satisfies ReviewRow,
-    { id: "r2", client_id: "c1", author: "Ricardo", rating: 4, text: "Bom", date: "2026-11-12", replied: false } satisfies ReviewRow,
+    { id: "r1", client_id: "c1", author: "Beatriz", rating: 5, text: "Ótima", date: "2026-11-20", replied: true, google_review_id: null } satisfies ReviewRow,
+    { id: "r2", client_id: "c1", author: "Ricardo", rating: 4, text: "Bom", date: "2026-11-12", replied: false, google_review_id: null } satisfies ReviewRow,
   ],
   requests: [
     {

@@ -72,7 +72,7 @@ const statusBadge = (status: UpdateRequest["status"]) => {
         class="bg-surface rounded-lg p-4 border border-border flex items-start justify-between gap-3 flex-wrap"
       >
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] uppercase tracking-wider text-gold">{{ item.clientName }}</p>
+          <p class="text-[11px] uppercase tracking-wider text-accent">{{ item.clientName }}</p>
           <p class="font-medium mt-1">{{ item.request.title }}</p>
           <p v-if="item.request.description" class="text-sm text-text-muted mt-1">{{ item.request.description }}</p>
           <p class="text-[11px] text-text-muted mt-2">
@@ -88,7 +88,7 @@ const statusBadge = (status: UpdateRequest["status"]) => {
           </span>
           <RouterLink
             :to="{ path: '/dashboard', query: { client: item.clientId, tab: 'requests' } }"
-            class="text-xs px-3 py-1.5 rounded-lg border border-border hover:border-gold/40 hover:text-gold transition-colors"
+            class="text-xs px-3 py-1.5 rounded-lg border border-border hover:border-primary/40 hover:text-accent transition-colors"
           >
             Ver solicitação
           </RouterLink>

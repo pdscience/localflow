@@ -65,7 +65,7 @@ const submit = async () => {
           type="password"
           required
           autocomplete="current-password"
-          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 min-h-[44px]"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 min-h-[44px]"
         />
       </div>
       <div>
@@ -82,7 +82,7 @@ const submit = async () => {
           type="password"
           required
           autocomplete="new-password"
-          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 min-h-[44px]"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 min-h-[44px]"
         />
       </div>
       <div>
@@ -99,7 +99,7 @@ const submit = async () => {
           type="password"
           required
           autocomplete="new-password"
-          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 min-h-[44px]"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 min-h-[44px]"
         />
       </div>
       <p v-if="localError" class="text-sm text-rose bg-rose-dim rounded-lg px-3 py-2" role="alert">
@@ -108,7 +108,7 @@ const submit = async () => {
       <button
         type="submit"
         :disabled="busy"
-        class="w-full min-h-[44px] py-3 rounded-lg bg-gold text-ink font-medium hover:bg-gold-soft transition-colors disabled:opacity-60"
+        class="w-full min-h-[44px] py-3 rounded-lg bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors disabled:opacity-60"
       >
         {{ busy ? "Salvando..." : "Salvar nova senha" }}
       </button>

@@ -85,7 +85,7 @@ const logout = async () => {
             :to="{ name: item.name }"
             class="min-h-[44px] inline-flex items-center px-3 text-sm rounded-lg transition-colors"
             :class="
-              route.name === item.name ? 'text-gold font-medium' : 'text-text-muted hover:text-text'
+              route.name === item.name ? 'text-accent font-medium' : 'text-text-muted hover:text-text'
             "
           >
             {{ item.label }}
@@ -119,7 +119,7 @@ const logout = async () => {
           :key="item.name"
           :to="{ name: item.name }"
           class="min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] leading-tight"
-          :class="route.name === item.name ? 'text-gold font-medium' : 'text-text-muted'"
+          :class="route.name === item.name ? 'text-accent font-medium' : 'text-text-muted'"
         >
           <svg
             class="w-5 h-5 shrink-0"

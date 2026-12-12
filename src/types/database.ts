@@ -29,6 +29,9 @@ export interface ClientRow {
   plan_id: string;
   status: "active" | "onboarding" | "paused" | "churned";
   created_at: string;
+  google_location_id: string | null;
+  google_place_id: string | null;
+  google_reconciled_at: string | null;
 }
 
 export interface InternalNoteRow {
@@ -69,6 +72,8 @@ export interface GoogleRow {
   posts: number;
   completeness: number;
   verified: boolean;
+  profile_url: string | null;
+  last_synced_at: string | null;
 }
 
 export interface ReviewRow {
@@ -79,6 +84,44 @@ export interface ReviewRow {
   text: string;
   date: string;
   replied: boolean;
+  google_review_id: string | null;
+}
+
+export interface GoogleConnectionRow {
+  id: string;
+  user_id: string;
+  google_email: string;
+  status: "pending" | "connected" | "expired" | "error";
+  scopes: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoogleTokenRow {
+  connection_id: string;
+  refresh_token: string;
+  access_token: string;
+  expires_at: string;
+}
+
+export interface SyncLogRow {
+  id: string;
+  client_id: string;
+  source: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  records: number;
+  error: string | null;
+  detalhe: Record<string, unknown>;
+}
+
+export interface PreGoogleBackupRow {
+  id: string;
+  client_id: string;
+  origem: string;
+  payload: Record<string, unknown>;
+  criado_em: string;
 }
 
 export interface RequestRow {
@@ -181,6 +224,36 @@ export interface Database {
       >;
       client_sites: Table<SiteRow, SiteRow>;
       google_profiles: Table<GoogleRow, GoogleRow>;
+      google_connections: Table<
+        GoogleConnectionRow,
+        Omit<GoogleConnectionRow, "id" | "created_at" | "updated_at"> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        }
+      >;
+      google_tokens: Table<
+        GoogleTokenRow,
+        Omit<GoogleTokenRow, "connection_id"> & { connection_id?: string }
+      >;
+      sync_logs: Table<
+        SyncLogRow,
+        Omit<SyncLogRow, "id" | "started_at" | "finished_at" | "records" | "error" | "detalhe"> & {
+          id?: string;
+          started_at?: string;
+          finished_at?: string | null;
+          records?: number;
+          error?: string | null;
+          detalhe?: Record<string, unknown>;
+        }
+      >;
+      pre_google_backup: Table<
+        PreGoogleBackupRow,
+        Omit<PreGoogleBackupRow, "id" | "criado_em"> & {
+          id?: string;
+          criado_em?: string;
+        }
+      >;
       reviews: Table<
         ReviewRow,
         Omit<ReviewRow, "id" | "replied"> & { id?: string; replied?: boolean }

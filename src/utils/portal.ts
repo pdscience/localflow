@@ -13,10 +13,24 @@ export interface PortalSummary {
   hasSite: boolean;
   openRequests: number;
   currentInvoice: InvoiceRow | null;
+  /** Última sincronização com o Google (google_profiles.last_synced_at); null = nunca. */
+  lastSyncedAt: string | null;
+  /** Sem sync ou última sync há mais de 48h. */
+  isStale: boolean;
+  /** Latest source='google' sync_logs status === 'error' for this client; no raw error text. */
+  recentGoogleSyncError: boolean;
 }
 
-export function buildPortalSummary(data: PortalData): PortalSummary {
+export const GOOGLE_FRESHNESS_MS = 48 * 60 * 60 * 1000; // 48h
+
+export function buildPortalSummary(data: PortalData, now: Date = new Date()): PortalSummary {
   const reviews = data.reviews;
+  const lastSyncedAt = data.google?.last_synced_at ?? null;
+  const lastSyncedMs = lastSyncedAt ? Date.parse(lastSyncedAt) : NaN;
+  const isStale =
+    lastSyncedAt === null ||
+    !Number.isFinite(lastSyncedMs) ||
+    now.getTime() - lastSyncedMs > GOOGLE_FRESHNESS_MS;
   const lastReview = reviews.reduce<(typeof reviews)[number] | null>((latest, review) => {
     if (!latest || review.date > latest.date) return review;
     return latest;
@@ -39,5 +53,22 @@ export function buildPortalSummary(data: PortalData): PortalSummary {
       data.invoices.find((i) => i.status === "overdue") ??
       data.invoices.find((i) => i.status === "pending") ??
       null,
+    lastSyncedAt,
+    isStale,
+    recentGoogleSyncError: data.recentGoogleSyncError === true,
   };
+}
+
+
+/** dd/mm/aaaa hh:mm em horário local (formato de exibição, não altera ISO no banco). */
+export function formatGoogleSyncDateTime(value: string): string {
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.getTime())) return "";
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  const day = pad(date.getDate());
+  const month = pad(date.getMonth() + 1);
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  return day + "/" + month + "/" + year + " " + hours + ":" + minutes;
 }

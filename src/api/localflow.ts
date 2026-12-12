@@ -52,6 +52,7 @@ export function mapRowsToClients(rows: BootstrapRows): Client[] {
         planPriceMonthly: rows.plans.find((p) => p.id === client.plan_id)?.price_monthly ?? 0,
         status: client.status,
         createdAt: client.created_at,
+        googleReconciledAt: client.google_reconciled_at,
         notes: rows.internalNotes.find((n) => n.client_id === client.id)?.notes ?? undefined,
       },
       site: site
@@ -200,7 +201,7 @@ export interface ClientEdit extends Partial<ClientInput> {
 
 export async function createClientRecord(input: ClientInput, userId: string): Promise<ClientRow> {
   const { internalNotes, ...clientInput } = input;
-  const row = unwrap<ClientRow>(await supabase.from("clients").insert([{ ...clientInput, user_id: userId }]).select().single());
+  const row = unwrap<ClientRow>(await supabase.from("clients").insert([{ ...clientInput, user_id: userId, google_location_id: null, google_place_id: null, google_reconciled_at: null }]).select().single());
   try {
     ensure(
       await supabase.from("client_sites").insert([
@@ -219,7 +220,7 @@ export async function createClientRecord(input: ClientInput, userId: string): Pr
     );
     ensure(
       await supabase.from("google_profiles").insert([
-        { client_id: row.id, name: row.name, category: "", address: "", phone: "", hours: "", photos: 0, posts: 0, completeness: 0, verified: false },
+        { client_id: row.id, name: row.name, category: "", address: "", phone: "", hours: "", photos: 0, posts: 0, completeness: 0, verified: false, profile_url: null, last_synced_at: null },
       ]),
     );
     if (internalNotes) {
@@ -263,7 +264,7 @@ export async function createRequestRecord(
   clientId: string,
   input: { title: string; description: string; priority: RequestRow["priority"] },
 ): Promise<RequestRow> {
-  return unwrap(await supabase.from("update_requests").insert([{ ...input, client_id: clientId }]).select().single());
+  return unwrap(await supabase.from("update_requests").insert([{ ...input, client_id: clientId, google_review_id: null }]).select().single());
 }
 
 export async function deleteRequestRecord(id: string): Promise<void> {
@@ -311,7 +312,7 @@ export async function createReviewRecord(
   clientId: string,
   input: { author: string; rating: number; text: string; date: string },
 ): Promise<ReviewRow> {
-  return unwrap(await supabase.from("reviews").insert([{ ...input, client_id: clientId }]).select().single());
+  return unwrap(await supabase.from("reviews").insert([{ ...input, client_id: clientId, google_review_id: null }]).select().single());
 }
 
 export async function deleteReviewRecord(id: string): Promise<void> {

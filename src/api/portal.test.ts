@@ -34,6 +34,7 @@ vi.mock("@/utils/supabase", () => {
       mocks.orderCalls.push({ table, args });
       return b;
     };
+    b.limit = () => b;
     b.maybeSingle = async () => resultFor(table);
     b.single = async () => resultFor(table);
     b.then = (resolve: (value: unknown) => void) => {
@@ -86,6 +87,9 @@ const client = {
   plan_id: "pro",
   status: "active",
   created_at: "2026-02-20",
+  google_location_id: null,
+  google_place_id: null,
+  google_reconciled_at: null,
 } satisfies ClientRow;
 
 const site = {
@@ -111,6 +115,8 @@ const google = {
   posts: 8,
   completeness: 96,
   verified: true,
+  profile_url: null,
+  last_synced_at: null,
 } satisfies GoogleRow;
 
 const plan = {
@@ -134,6 +140,7 @@ const reviews = [
     text: "Ótima",
     date: "2026-11-20",
     replied: true,
+    google_review_id: null,
   },
 ] satisfies ReviewRow[];
 
@@ -209,6 +216,7 @@ describe("fetchPortalData", () => {
       requests,
       invoices,
       agency,
+      recentGoogleSyncError: false,
     });
   });
 

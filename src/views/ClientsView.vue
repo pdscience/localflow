@@ -55,15 +55,15 @@ const confirmDelete = async () => {
   <div class="h-full overflow-y-auto custom-scrollbar p-6 space-y-6 animate-fadeIn">
     <div class="flex items-end justify-between gap-4 flex-wrap">
       <div>
-        <p class="text-xs uppercase tracking-widest text-gold mb-1">Carteira</p>
+        <p class="text-xs uppercase tracking-widest text-accent mb-1">Carteira</p>
         <h1 class="font-display text-3xl">Clientes</h1>
         <p class="text-sm text-text-muted mt-1">{{ summary.total }} cadastrados · {{ summary.active }} ativos · {{ summary.onboarding }} em onboarding</p>
       </div>
       <div class="flex gap-2 flex-wrap">
-        <RouterLink to="/dashboard" class="text-xs px-3 py-2 rounded-lg border border-border hover:border-gold/40 hover:text-gold transition-colors">
+        <RouterLink to="/dashboard" class="text-xs px-3 py-2 rounded-lg border border-border hover:border-primary/40 hover:text-accent transition-colors">
           Abrir Dashboard
         </RouterLink>
-        <button @click="creating = true" class="text-xs px-3 py-2 rounded-lg bg-gold text-ink font-medium hover:bg-gold-soft transition-colors">Novo cliente</button>
+        <button @click="creating = true" class="text-xs px-3 py-2 rounded-lg bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors">Novo cliente</button>
       </div>
     </div>
 
@@ -74,7 +74,7 @@ const confirmDelete = async () => {
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="glass-panel rounded-xl p-4 card-glow">
         <p class="text-xs text-text-muted uppercase tracking-wider">Avaliação média</p>
-        <p class="font-display text-2xl mt-2 text-gold">{{ summary.averageRating.toFixed(1) }} ★</p>
+        <p class="font-display text-2xl mt-2 text-accent">{{ summary.averageRating.toFixed(1) }} ★</p>
       </div>
       <div class="glass-panel rounded-xl p-4 card-glow">
         <p class="text-xs text-text-muted uppercase tracking-wider">Avaliações</p>
@@ -97,7 +97,7 @@ const confirmDelete = async () => {
           :key="f.id"
           @click="statusFilter = f.id as Company['status'] | 'all'"
           class="px-3 py-1.5 text-xs rounded-md whitespace-nowrap transition-colors"
-          :class="statusFilter === f.id ? 'bg-gold text-ink font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
+          :class="statusFilter === f.id ? 'bg-primary text-ink font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
         >{{ f.label }}</button>
         <span class="ml-auto text-xs text-text-muted whitespace-nowrap">{{ visible.length }} de {{ store.clientsList.length }}</span>
       </div>
@@ -133,13 +133,13 @@ const confirmDelete = async () => {
               </td>
               <td class="p-3"><StatusBadge :status="c.company.status" /></td>
               <td class="p-3">
-                <span class="text-gold">{{ stars(c.reviews.rating) }}</span>
+                <span class="text-accent">{{ stars(c.reviews.rating) }}</span>
                 <span class="text-xs text-text-muted ml-2">{{ c.reviews.rating.toFixed(1) }} ({{ c.reviews.count }})</span>
               </td>
               <td class="p-3 text-text-muted">{{ c.updateRequests.filter((r) => r.status !== "done").length }} solicitações</td>
               <td class="p-3">
                 <div class="flex gap-2">
-                  <button @click.stop="editing = c" class="text-xs px-2 py-1 rounded-md border border-border hover:border-gold/40 hover:text-gold">Editar</button>
+                  <button @click.stop="editing = c" class="text-xs px-2 py-1 rounded-md border border-border hover:border-gold/40 hover:text-accent">Editar</button>
                   <button @click.stop="deleting = c" class="text-xs px-2 py-1 rounded-md border border-border hover:border-rose/40 hover:text-rose">Excluir</button>
                 </div>
               </td>
@@ -153,18 +153,18 @@ const confirmDelete = async () => {
     <div v-if="detail" class="glass-panel rounded-xl p-6 animate-fadeIn">
       <div class="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <p class="text-xs uppercase tracking-widest text-gold mb-1">Cliente selecionado</p>
+          <p class="text-xs uppercase tracking-widest text-accent mb-1">Cliente selecionado</p>
           <h2 class="font-display text-2xl">{{ detail.company.name }}</h2>
           <p class="text-sm text-text-muted mt-1">{{ detail.company.phone }} · {{ detail.company.email }}</p>
         </div>
-        <RouterLink :to="{ path: '/dashboard', query: { client: detail.company.id, tab: store.activeTab } }" class="text-xs px-3 py-2 rounded-lg bg-gold text-ink font-medium hover:bg-gold-soft transition-colors">
+        <RouterLink :to="{ path: '/dashboard', query: { client: detail.company.id, tab: store.activeTab } }" class="text-xs px-3 py-2 rounded-lg bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors">
           Ver detalhes completos
         </RouterLink>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
         <div class="bg-surface rounded-lg p-4 border border-border">
           <p class="text-xs text-text-muted">Site</p>
-          <a :href="detail.site.url" target="_blank" class="text-xs text-gold hover:underline break-all mt-1 block">{{ detail.site.domain }}</a>
+          <a :href="detail.site.url" target="_blank" class="text-xs text-accent hover:underline break-all mt-1 block">{{ detail.site.domain }}</a>
           <p class="text-[11px] text-text-muted mt-2">SEO {{ detail.site.seoScore }}/100 · uptime {{ detail.site.uptime }}%</p>
         </div>
         <div class="bg-surface rounded-lg p-4 border border-border">
@@ -174,7 +174,7 @@ const confirmDelete = async () => {
         </div>
         <div class="bg-surface rounded-lg p-4 border border-border">
           <p class="text-xs text-text-muted">Avaliações</p>
-          <p class="font-medium mt-1 text-gold">{{ detail.reviews.rating.toFixed(1) }} ★ ({{ detail.reviews.count }})</p>
+          <p class="font-medium mt-1 text-accent">{{ detail.reviews.rating.toFixed(1) }} ★ ({{ detail.reviews.count }})</p>
           <p class="text-[11px] text-text-muted mt-2">Última em {{ detail.reviews.lastDate }}</p>
         </div>
         <div class="bg-surface rounded-lg p-4 border border-border">

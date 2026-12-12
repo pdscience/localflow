@@ -1,3 +1,4 @@
+import { getLastSyncError } from "@/api/google";
 import { supabase } from "@/utils/supabase";
 import type {
   ClientRow,
@@ -23,6 +24,8 @@ export interface PortalData {
   requests: RequestRow[];
   invoices: InvoiceRow[];
   agency: AgencyContact | null;
+  /** Latest source='google' sync_logs status === 'error'; sanitized, no raw error. */
+  recentGoogleSyncError?: boolean;
 }
 
 type Result<T> = { data: T | null; error: { message: string } | null };
@@ -46,6 +49,7 @@ export async function fetchPortalData(clientId: string): Promise<PortalData> {
     requestsResult,
     invoicesResult,
     agencyResult,
+    recentGoogleSyncErrorResult,
   ] = await Promise.all([
     supabase.from("clients").select("*").eq("id", clientId).single(),
     supabase.from("client_sites").select("*").eq("client_id", clientId).maybeSingle(),
@@ -62,6 +66,7 @@ export async function fetchPortalData(clientId: string): Promise<PortalData> {
       .order("created_at", { ascending: false }),
     supabase.from("invoices").select("*").eq("client_id", clientId).order("month"),
     supabase.rpc("get_my_agency_contact"),
+    getLastSyncError(clientId),
   ]);
 
   const client = unwrap<ClientRow>(clientResult);
@@ -92,6 +97,7 @@ export async function fetchPortalData(clientId: string): Promise<PortalData> {
     requests: requestsResult.data ?? [],
     invoices: invoicesResult.data ?? [],
     agency: agencyResult.data ?? null,
+    recentGoogleSyncError: recentGoogleSyncErrorResult === true,
   };
 }
 

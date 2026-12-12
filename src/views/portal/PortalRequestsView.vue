@@ -104,7 +104,7 @@ const submit = async () => {
           required
           autocomplete="off"
           placeholder="Ex.: Atualizar fotos do perfil"
-          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 min-h-[44px]"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 min-h-[44px]"
         />
       </div>
       <div>
@@ -120,7 +120,7 @@ const submit = async () => {
           v-model="description"
           rows="4"
           placeholder="Conte o que você precisa (opcional)"
-          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50"
+          class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50"
         />
       </div>
       <p
@@ -133,7 +133,7 @@ const submit = async () => {
       <button
         type="submit"
         :disabled="portal.saving"
-        class="inline-flex items-center min-h-[44px] px-4 py-2.5 rounded-lg bg-gold text-ink text-sm font-medium hover:bg-gold-soft transition-colors disabled:opacity-60"
+        class="inline-flex items-center min-h-[44px] px-4 py-2.5 rounded-lg bg-gradient-btn text-ink text-sm font-medium hover:opacity-90 transition-colors disabled:opacity-60"
       >
         {{ portal.saving ? "Salvando..." : "Enviar solicitação" }}
       </button>

@@ -61,37 +61,37 @@ const submit = () => {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Nome *</span>
-          <input v-model="form.name" name="name" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.name" name="name" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">E-mail *</span>
-          <input v-model="form.email" name="email" type="email" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.email" name="email" type="email" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Segmento</span>
-          <input v-model="form.segment" name="segment" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.segment" name="segment" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Cidade</span>
-          <input v-model="form.city" name="city" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.city" name="city" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Responsável</span>
-          <input v-model="form.owner" name="owner" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.owner" name="owner" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Telefone</span>
-          <input v-model="form.phone" name="phone" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+          <input v-model="form.phone" name="phone" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Plano</span>
-          <select v-model="form.plan" name="plan" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50">
+          <select v-model="form.plan" name="plan" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50">
             <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }}</option>
           </select>
         </label>
         <label class="block">
           <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Status</span>
-          <select v-model="form.status" name="status" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50">
+          <select v-model="form.status" name="status" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50">
             <option value="active">Ativo</option>
             <option value="onboarding">Onboarding</option>
             <option value="paused">Pausado</option>
@@ -102,14 +102,14 @@ const submit = () => {
 
       <label class="block">
         <span class="block text-xs uppercase tracking-wider text-text-muted mb-2">Observações internas</span>
-        <textarea v-model="form.internalNotes" name="internalNotes" rows="2" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50"></textarea>
+        <textarea v-model="form.internalNotes" name="internalNotes" rows="2" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50"></textarea>
       </label>
 
       <p v-if="error" class="text-sm text-rose bg-rose-dim rounded-lg px-3 py-2">{{ error }}</p>
 
       <div class="flex justify-end gap-3 pt-2">
         <button type="button" @click="emit('close')" class="px-4 py-2.5 rounded-lg border border-border text-sm hover:bg-surface">Cancelar</button>
-        <button type="submit" :disabled="saving" class="px-4 py-2.5 rounded-lg bg-gold text-ink text-sm font-medium hover:bg-gold-soft disabled:opacity-60">
+        <button type="submit" :disabled="saving" class="px-4 py-2.5 rounded-lg bg-gradient-btn text-ink text-sm font-medium hover:opacity-90 disabled:opacity-60">
           {{ client ? "Salvar alterações" : "Cadastrar cliente" }}
         </button>
       </div>

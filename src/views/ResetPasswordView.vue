@@ -46,14 +46,14 @@ const submit = async () => {
       </div>
       <div>
         <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Nova senha</label>
-        <input v-model="password" type="password" required autocomplete="new-password" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+        <input v-model="password" type="password" required autocomplete="new-password" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
       </div>
       <div>
         <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Confirmar nova senha</label>
-        <input v-model="confirmation" type="password" required autocomplete="new-password" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50" />
+        <input v-model="confirmation" type="password" required autocomplete="new-password" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50" />
       </div>
       <p v-if="localError" class="text-sm text-rose bg-rose-dim rounded-lg px-3 py-2">{{ localError }}</p>
-      <button type="submit" :disabled="busy" class="w-full py-3 rounded-lg bg-gold text-ink font-medium hover:bg-gold-soft transition-colors disabled:opacity-60">
+      <button type="submit" :disabled="busy" class="w-full py-3 rounded-lg bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors disabled:opacity-60">
         {{ busy ? "Salvando..." : "Salvar nova senha" }}
       </button>
     </form>

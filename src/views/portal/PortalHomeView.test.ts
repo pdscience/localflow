@@ -18,6 +18,9 @@ const fixture: PortalData = {
     plan_id: "pro",
     status: "active",
     created_at: "2026-02-20",
+    google_location_id: null,
+    google_place_id: null,
+    google_reconciled_at: null,
   },
   site: null,
   google: {
@@ -31,6 +34,8 @@ const fixture: PortalData = {
     posts: 8,
     completeness: 96,
     verified: true,
+    profile_url: null,
+    last_synced_at: null,
   },
   planName: "Clínica / Empresa Estruturada",
   reviews: [
@@ -42,6 +47,7 @@ const fixture: PortalData = {
       text: "Ótima",
       date: "2026-11-20",
       replied: true,
+      google_review_id: null,
     },
     {
       id: "r2",
@@ -51,6 +57,7 @@ const fixture: PortalData = {
       text: "Bom",
       date: "2026-11-12",
       replied: false,
+      google_review_id: null,
     },
   ],
   requests: [
@@ -119,5 +126,84 @@ describe("PortalHomeView", () => {
     expect(text).toContain("20/11/2026");
     expect(text).toContain("Nov/2026");
     expect(text).toContain("Pendente");
+  });
+});
+
+
+describe("Google freshness badge", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("shows 'Google atualizado em dd/mm/aaaa hh:mm' when the last sync is recent", async () => {
+    const { formatGoogleSyncDateTime } = await import("@/utils/portal");
+    const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString(); // 1h ago
+    const store = usePortalStore();
+    const cloned = structuredClone(fixture);
+    cloned.google = cloned.google ? { ...cloned.google, last_synced_at: recent } : cloned.google;
+    store.data = cloned;
+
+    const wrapper = mount(PortalHomeView);
+
+    expect(wrapper.text()).toContain("Google atualizado em " + formatGoogleSyncDateTime(recent));
+    expect(wrapper.text()).not.toContain("Dados do Google desatualizados");
+  });
+
+  it("shows an amber stale badge when last_synced_at is older than 48h", () => {
+    const old = new Date(Date.now() - 49 * 60 * 60 * 1000).toISOString();
+    const store = usePortalStore();
+    const cloned = structuredClone(fixture);
+    cloned.google = cloned.google ? { ...cloned.google, last_synced_at: old } : cloned.google;
+    store.data = cloned;
+
+    const wrapper = mount(PortalHomeView);
+
+    expect(wrapper.text()).toContain("Dados do Google desatualizados — a agência já está cuidando disso.");
+    expect(wrapper.html()).toContain("text-amber");
+    expect(wrapper.text()).not.toContain("Google atualizado em");
+  });
+
+  it("shows the stale badge when there is no sync yet", () => {
+    const store = usePortalStore();
+    store.data = structuredClone(fixture); // last_synced_at null na fixture
+
+    const wrapper = mount(PortalHomeView);
+
+    expect(wrapper.text()).toContain("Dados do Google desatualizados");
+    expect(wrapper.text()).not.toContain("Google atualizado em");
+  });
+});
+
+
+describe("recent Google sync error", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("shows amber stale badge when last sync was recent but latest Google sync failed (no portal fetch error)", () => {
+    const recent = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const store = usePortalStore();
+    const cloned = structuredClone(fixture);
+    cloned.google = cloned.google ? { ...cloned.google, last_synced_at: recent } : cloned.google;
+    cloned.recentGoogleSyncError = true;
+    store.data = cloned;
+    store.error = "";
+
+    const wrapper = mount(PortalHomeView);
+
+    expect(wrapper.text()).toContain("Dados do Google desatualizados — a agência já está cuidando disso.");
+    expect(wrapper.html()).toContain("text-amber");
+    expect(wrapper.text()).not.toContain("Google atualizado em");
+  });
+
+  it("shows fresh Google atualizado em when latest Google sync succeeded and last_synced_at is recent", () => {
+    const recent = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const store = usePortalStore();
+    const cloned = structuredClone(fixture);
+    cloned.google = cloned.google ? { ...cloned.google, last_synced_at: recent } : cloned.google;
+    cloned.recentGoogleSyncError = false;
+    store.data = cloned;
+    store.error = "";
+
+    const wrapper = mount(PortalHomeView);
+
+    expect(wrapper.text()).toContain("Google atualizado em");
+    expect(wrapper.text()).not.toContain("Dados do Google desatualizados");
   });
 });

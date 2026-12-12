@@ -11,6 +11,7 @@ const review = (patch: Partial<ReviewRow>): ReviewRow => ({
   text: "Ótima",
   date: "2026-11-20",
   replied: true,
+  google_review_id: null,
   ...patch,
 });
 
@@ -51,6 +52,9 @@ const data = (patch: Partial<PortalData> = {}): PortalData => ({
     plan_id: "pro",
     status: "active",
     created_at: "2026-02-20",
+    google_location_id: null,
+    google_place_id: null,
+    google_reconciled_at: null,
   },
   site: {
     client_id: "c1",
@@ -74,6 +78,8 @@ const data = (patch: Partial<PortalData> = {}): PortalData => ({
     posts: 8,
     completeness: 96,
     verified: true,
+    profile_url: null,
+    last_synced_at: null,
   },
   planName: "Clínica / Empresa Estruturada",
   reviews: [
@@ -187,5 +193,85 @@ describe("buildPortalSummary", () => {
     expect(buildPortalSummary(data({ invoices: [paid, pending] })).currentInvoice).toBe(pending);
     expect(buildPortalSummary(data({ invoices: [paid] })).currentInvoice).toBeNull();
     expect(buildPortalSummary(data({ invoices: [] })).currentInvoice).toBeNull();
+  });
+});
+
+
+describe("Google freshness", () => {
+  it("exposes lastSyncedAt from google_profiles", () => {
+    const summary = buildPortalSummary(
+      data({ google: { ...data().google!, last_synced_at: "2026-12-10T12:30:00.000Z" } }),
+    );
+
+    expect(summary.lastSyncedAt).toBe("2026-12-10T12:30:00.000Z");
+  });
+
+  it("returns lastSyncedAt null and isStale true when there is no google profile or sync", () => {
+    expect(buildPortalSummary(data({ google: null })).lastSyncedAt).toBeNull();
+    expect(buildPortalSummary(data({ google: null })).isStale).toBe(true);
+    expect(buildPortalSummary(data()).isStale).toBe(true); // last_synced_at null
+    expect(buildPortalSummary(data()).lastSyncedAt).toBeNull();
+  });
+
+  it("isStale is false while the last sync is under 48h old", () => {
+    const now = new Date("2026-12-11T12:00:00.000Z");
+    const summary = buildPortalSummary(
+      data({ google: { ...data().google!, last_synced_at: "2026-12-10T12:30:00.000Z" } }),
+      now,
+    );
+
+    expect(summary.isStale).toBe(false);
+  });
+
+  it("isStale is true when the last sync is over 48h old", () => {
+    const now = new Date("2026-12-11T12:00:00.000Z");
+    const summary = buildPortalSummary(
+      data({ google: { ...data().google!, last_synced_at: "2026-12-09T11:59:59.000Z" } }),
+      now,
+    );
+
+    expect(summary.isStale).toBe(true);
+  });
+
+  it("isStale uses an invalid timestamp as stale", () => {
+    const summary = buildPortalSummary(
+      data({ google: { ...data().google!, last_synced_at: "não-é-data" } }),
+    );
+
+    expect(summary.isStale).toBe(true);
+  });
+});
+
+
+describe("formatGoogleSyncDateTime", () => {
+  it("formats a timestamp as dd/mm/aaaa hh:mm (pt-BR, horário local)", async () => {
+    const { formatGoogleSyncDateTime } = await import("./portal");
+    const local = new Date(2026, 11, 11, 22, 5, 30);
+    expect(formatGoogleSyncDateTime(local.toISOString())).toBe("11/12/2026 22:05");
+  });
+
+  it("returns an empty string for an invalid timestamp", async () => {
+    const { formatGoogleSyncDateTime } = await import("./portal");
+    expect(formatGoogleSyncDateTime("não-é-data")).toBe("");
+  });
+});
+
+
+describe("recentGoogleSyncError", () => {
+  it("is false by default and true only when the latest google sync has an error", () => {
+    expect(buildPortalSummary(data()).recentGoogleSyncError).toBe(false);
+    expect(buildPortalSummary(data({ recentGoogleSyncError: true })).recentGoogleSyncError).toBe(true);
+    expect(buildPortalSummary(data({ recentGoogleSyncError: false })).recentGoogleSyncError).toBe(false);
+  });
+});
+
+
+describe("formatGoogleSyncDateTime year padding", () => {
+  it("pads years to four digits", async () => {
+    const { formatGoogleSyncDateTime } = await import("./portal");
+    const local = new Date(2026, 11, 11, 22, 5, 30);
+    local.setFullYear(5);
+
+    expect(formatGoogleSyncDateTime(local.toISOString())).toBe("11/12/0005 22:05");
   });
 });

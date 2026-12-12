@@ -95,13 +95,13 @@ describe("createClientRecord", () => {
   it("sends the gestor id in the insert payload", async () => {
     await createClientRecord(input, "u-gestor");
 
-    expect(mocks.clientsInsert).toHaveBeenCalledWith([{ ...input, user_id: "u-gestor" }]);
+    expect(mocks.clientsInsert).toHaveBeenCalledWith([{ ...input, user_id: "u-gestor", google_location_id: null, google_place_id: null, google_reconciled_at: null }]);
   });
 
   it("saves the internal note separately and keeps it out of the clients insert", async () => {
     await createClientRecord({ ...input, internalNotes: "Prefere contato à tarde." }, "u-gestor");
 
-    expect(mocks.clientsInsert).toHaveBeenCalledWith([{ ...input, user_id: "u-gestor" }]);
+    expect(mocks.clientsInsert).toHaveBeenCalledWith([{ ...input, user_id: "u-gestor", google_location_id: null, google_place_id: null, google_reconciled_at: null }]);
     expect(mocks.internalNotesUpsert).toHaveBeenCalledWith([{ client_id: "c-new", notes: "Prefere contato à tarde." }]);
   });
 

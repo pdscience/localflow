@@ -23,6 +23,48 @@ export function createServiceClient() {
 }
 
 /**
+ * Valida o Bearer JWT do chamador e exige que ele seja gestor.
+ * Gestor = tem linha em settings OU plans OU clients com user_id = auth.uid().
+ * Não exige clientId. Lança ManagerAuthError: 401 sem sessão, 403 sem gestão,
+ * 500 falha interna. Mesma mensagem 403 sem revelar detalhes.
+ */
+export async function getManagerUser(req: Request): Promise<{ userId: string }> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    throw new ManagerAuthError(401, "Não autorizado.");
+  }
+
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) {
+    throw new ManagerAuthError(401, "Não autorizado.");
+  }
+  const userId = data.user.id;
+
+  // Posse de gestor: settings/plans/clients com user_id = auth.uid().
+  const checks = await Promise.all(
+    (["settings", "plans", "clients"] as const).map(async (table) => {
+      const { data: row, error: rowError } = await supabase
+        .from(table)
+        .select("user_id")
+        .eq("user_id", userId)
+        .limit(1)
+        .maybeSingle();
+      if (rowError) {
+        throw new ManagerAuthError(500, "Erro interno ao validar o gestor.");
+      }
+      return Boolean(row);
+    }),
+  );
+
+  if (!checks.some(Boolean)) {
+    throw new ManagerAuthError(403, "Acesso negado.");
+  }
+  return { userId };
+}
+
+/**
  * Valida o Bearer JWT do chamador e exige que ele seja o gestor dono do cliente.
  * Lança ManagerAuthError com status HTTP para o handler mapear:
  * 400 clientId inválido, 401 sem sessão válida, 403 sem posse (inclui cliente

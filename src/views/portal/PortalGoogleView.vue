@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePortalStore } from "@/stores/portal";
+import { formatGoogleSyncDateTime } from "@/utils/portal";
 
 const portal = usePortalStore();
 const summary = computed(() => portal.summary);
@@ -11,6 +12,12 @@ const profileUrl = computed(() => {
   const row = portal.data?.google as ({ profile_url?: string | null } & object) | null | undefined;
   const url = row?.profile_url?.trim();
   return url ? url : null;
+});
+
+const freshnessBroken = computed(() => (summary.value?.isStale ?? true) || (summary.value?.recentGoogleSyncError ?? false));
+const googleUpdatedAt = computed(() => {
+  const value = summary.value?.lastSyncedAt;
+  return value ? formatGoogleSyncDateTime(value) : "";
 });
 
 const rows = computed(() => {
@@ -39,6 +46,15 @@ const rows = computed(() => {
       <p class="text-sm text-text-muted mt-1">{{ summary.googleCompleteness }}% completo</p>
     </div>
 
+    <section class="glass-panel rounded-2xl p-4" aria-label="Frescor dos dados do Google">
+      <p v-if="!freshnessBroken && summary.lastSyncedAt" class="text-sm text-emerald">
+        Google atualizado em {{ googleUpdatedAt }}
+      </p>
+      <p v-else class="text-sm text-amber">
+        Dados do Google desatualizados — a agência já está cuidando disso.
+      </p>
+    </section>
+
     <p v-if="!google" class="text-sm text-text-muted glass-panel rounded-2xl p-4">
       Perfil do Google ainda não cadastrado.
     </p>
@@ -56,7 +72,7 @@ const rows = computed(() => {
         :href="profileUrl"
         target="_blank"
         rel="noopener"
-        class="inline-flex items-center min-h-[44px] mt-2 text-sm text-gold hover:underline"
+        class="inline-flex items-center min-h-[44px] mt-2 text-sm text-accent hover:underline"
       >
         Ver perfil no Google
       </a>

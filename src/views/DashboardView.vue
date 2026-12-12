@@ -4,7 +4,10 @@ import { useRoute, useRouter } from "vue-router";
 import { useLocalFlowStore } from "@/stores/localflow";
 import { resolveRouteSelection } from "@/utils/deeplink";
 import { buildAlerts } from "@/utils/insights";
+import { formatGoogleSyncDateTime } from "@/utils/portal";
+import { getLastSync, requestGoogleSync, type SyncResult } from "@/api/google";
 import StatusBadge from "@/components/StatusBadge.vue";
+import type { SyncLogRow } from "@/types/database";
 import type { UpdateRequest } from "@/types";
 
 const store = useLocalFlowStore();
@@ -12,6 +15,142 @@ const route = useRoute();
 const router = useRouter();
 const selected = computed(() => store.selected);
 const saved = ref("");
+
+// ---------------------------------------------------------------------------
+// Aba Google — sincronização com Google Business Profile (Fase 2, leitura).
+// Sync manual + reconciliação da primeira sync: prévia (dry-run) sem escrita,
+// aplicar só com confirmação explícita do gestor. Erros da função são
+// mostrados na tela; nada é duplicado silenciosamente.
+// ---------------------------------------------------------------------------
+const googleLastSync = ref<SyncLogRow | null>(null);
+const googleSyncing = ref(false);
+const googleSyncError = ref("");
+const googleSyncNotice = ref("");
+
+interface ReconciliationPreviewCounts {
+  needed: boolean;
+  matched: number;
+  unmatchedManual: number;
+  unmatchedGoogle: number;
+}
+
+const reconciliationPreview = ref<ReconciliationPreviewCounts | null>(null);
+
+const googleLastSyncAt = computed(
+  () => googleLastSync.value?.finished_at ?? googleLastSync.value?.started_at ?? null,
+);
+const googleLastSyncFailed = computed(() => googleLastSync.value?.status === "error");
+const firstSyncPending = computed(() => !selected.value?.company.googleReconciledAt);
+
+const refreshGoogleLastSync = async () => {
+  const clientId = selected.value?.company.id ?? "";
+  if (!clientId) {
+    googleLastSync.value = null;
+    return;
+  }
+  try {
+    googleLastSync.value = await getLastSync(clientId);
+  } catch (e) {
+    googleSyncError.value = e instanceof Error ? e.message : "Falha ao carregar a última sincronização.";
+  }
+};
+
+watch(
+  () => selected.value?.company.id,
+  () => {
+    reconciliationPreview.value = null;
+    void refreshGoogleLastSync();
+  },
+  { immediate: true },
+);
+
+const syncErrorsText = (result: SyncResult): string =>
+  (result.errors ?? [])
+    .map((e) => (e.clientId ? e.clientId + ": " : "") + e.error)
+    .join("; ");
+
+const syncGoogleNow = async () => {
+  const clientId = selected.value?.company.id ?? "";
+  if (!clientId || googleSyncing.value) return;
+  googleSyncing.value = true;
+  googleSyncError.value = "";
+  googleSyncNotice.value = "";
+  try {
+    const result = await requestGoogleSync({ clientId });
+    const perClientErrors = syncErrorsText(result);
+    if (perClientErrors) googleSyncError.value = perClientErrors;
+    else googleSyncNotice.value = "Sincronização concluída.";
+    await store.load();
+    await refreshGoogleLastSync();
+  } catch (e) {
+    googleSyncError.value = e instanceof Error ? e.message : "Falha ao sincronizar com o Google.";
+  } finally {
+    googleSyncing.value = false;
+  }
+};
+
+const previewReconciliation = async () => {
+  const clientId = selected.value?.company.id ?? "";
+  if (!clientId || googleSyncing.value) return;
+  googleSyncing.value = true;
+  googleSyncError.value = "";
+  googleSyncNotice.value = "";
+  try {
+    const result = await requestGoogleSync({ clientId, dryRun: true });
+    const perClientError = (result.errors ?? []).find((e) => !e.clientId || e.clientId === clientId);
+    if (perClientError) throw new Error(perClientError.error);
+
+    const plan = (result.plans ?? []).find((p) => p.clientId === clientId);
+    const reconciliation = plan?.reconciliation;
+    reconciliationPreview.value = reconciliation
+      ? {
+          needed: reconciliation.needed,
+          matched: reconciliation.matches?.length ?? 0,
+          unmatchedManual: reconciliation.unmatchedManual?.length ?? 0,
+          unmatchedGoogle: reconciliation.unmatchedGoogle?.length ?? 0,
+        }
+      : { needed: false, matched: 0, unmatchedManual: 0, unmatchedGoogle: 0 };
+  } catch (e) {
+    googleSyncError.value = e instanceof Error ? e.message : "Falha ao gerar a prévia da reconciliação.";
+  } finally {
+    googleSyncing.value = false;
+  }
+};
+
+const applyReconciliation = async () => {
+  const clientId = selected.value?.company.id ?? "";
+  if (!clientId || googleSyncing.value) return;
+  const counts = reconciliationPreview.value;
+  const confirmationText =
+    "Aplicar reconciliação da primeira sync? " +
+    (counts
+      ? counts.matched +
+        " casada(s), " +
+        counts.unmatchedManual +
+        " só manual(is) arquivada(s) com backup, " +
+        counts.unmatchedGoogle +
+        " só no Google inserida(s)."
+      : "Dados excedentes serão arquivados com backup antes de remover.") +
+    " Nenhuma linha manual sem par será apagada sem backup.";
+  if (!window.confirm(confirmationText)) return;
+
+  googleSyncing.value = true;
+  googleSyncError.value = "";
+  googleSyncNotice.value = "";
+  try {
+    const result = await requestGoogleSync({ clientId, applyReconciliation: true });
+    const perClientErrors = syncErrorsText(result);
+    if (perClientErrors) googleSyncError.value = perClientErrors;
+    else googleSyncNotice.value = "Reconciliação aplicada.";
+    await store.load();
+    await refreshGoogleLastSync();
+    reconciliationPreview.value = null;
+  } catch (e) {
+    googleSyncError.value = e instanceof Error ? e.message : "Falha ao aplicar a reconciliação.";
+  } finally {
+    googleSyncing.value = false;
+  }
+};
 
 watch(
   [() => route.query, () => store.clientsList],
@@ -68,7 +207,7 @@ const recentClients = computed(() => {
 
 const kpis = computed(() => [
   { label: "Clientes ativos", value: store.clientsList.filter((c) => c.company.status === "active").length, delta: `${recentClients.value} novos em 30 dias`, color: "text-emerald" },
-  { label: "MRR", value: "R$ " + store.mrr.toLocaleString("pt-BR"), delta: "receita recorrente", color: "text-gold" },
+  { label: "MRR", value: "R$ " + store.mrr.toLocaleString("pt-BR"), delta: "receita recorrente", color: "text-accent" },
   { label: "Média de avaliações", value: (() => { const rated = store.clientsList.filter((c) => c.reviews.count > 0); return (rated.reduce((s, c) => s + c.reviews.rating, 0) / (rated.length || 1)).toFixed(1); })(), delta: "Google", color: "text-blue" },
   { label: "Pendências", value: store.clientsList.reduce((s, c) => s + c.updateRequests.filter((r) => r.status !== "done").length, 0), delta: "solicitações abertas", color: "text-amber" },
 ]);
@@ -210,7 +349,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
           v-for="alert in alerts.slice(0, 6)"
           :key="alert.id"
           @click="store.selectClient(alert.clientId)"
-          class="text-left bg-surface rounded-lg p-3 border border-border hover:border-gold/40 transition-colors"
+          class="text-left bg-surface rounded-lg p-3 border border-border hover:border-primary/40 transition-colors"
         >
           <div class="flex items-center justify-between gap-2">
             <p class="text-sm font-medium">{{ alert.label }}</p>
@@ -237,7 +376,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
             :key="c.company.id"
             @click="store.selectClient(c.company.id)"
             class="w-full text-left p-4 border-b border-border/60 hover:bg-surface-hover transition-colors"
-            :class="store.selectedId === c.company.id ? 'bg-surface-hover border-l-2 border-l-gold' : ''"
+            :class="store.selectedId === c.company.id ? 'bg-surface-hover border-l-2 border-l-primary' : ''"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -247,7 +386,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
               <StatusBadge :status="c.company.status" />
             </div>
             <div class="flex items-center gap-3 mt-2 text-xs text-text-muted">
-              <span class="text-gold">{{ stars(c.reviews.rating) }}</span>
+              <span class="text-accent">{{ stars(c.reviews.rating) }}</span>
               <span>{{ c.reviews.rating.toFixed(1) }} ({{ c.reviews.count }})</span>
             </div>
           </button>
@@ -265,7 +404,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <StatusBadge :status="selected.company.status" />
-                <span class="text-xs px-3 py-1 rounded-full bg-gold-dim text-gold">{{ planName(selected.company.plan) }}</span>
+                <span class="text-xs px-3 py-1 rounded-full bg-primary-dim text-accent">{{ planName(selected.company.plan) }}</span>
               </div>
             </div>
             <div class="flex gap-1 mt-4 overflow-x-auto custom-scrollbar">
@@ -274,7 +413,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                 :key="t.id"
                 @click="store.setTab(t.id)"
                 class="px-3 py-2 text-xs rounded-md whitespace-nowrap transition-colors"
-                :class="store.activeTab === t.id ? 'bg-gold text-ink font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
+                :class="store.activeTab === t.id ? 'bg-primary text-ink font-medium' : 'text-text-muted hover:bg-surface hover:text-text'"
               >{{ t.label }}</button>
             </div>
           </div>
@@ -300,7 +439,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                   <div class="space-y-3">
                     <div>
                       <div class="flex justify-between text-xs mb-1"><span>Perfil Google</span><span>{{ selected.google.completeness }}%</span></div>
-                      <div class="h-2 bg-ink rounded-full overflow-hidden"><div class="h-full bg-gold" :style="{ width: selected.google.completeness + '%' }"></div></div>
+                      <div class="h-2 bg-ink rounded-full overflow-hidden"><div class="h-full bg-primary" :style="{ width: selected.google.completeness + '%' }"></div></div>
                     </div>
                     <div>
                       <div class="flex justify-between text-xs mb-1"><span>SEO do site</span><span>{{ selected.site.seoScore }}%</span></div>
@@ -308,7 +447,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     </div>
                     <div class="flex items-center justify-between text-sm pt-2">
                       <span class="text-text-muted">Avaliação média</span>
-                      <span class="text-gold font-medium">{{ selected.reviews.rating.toFixed(1) }} ★ ({{ selected.reviews.count }})</span>
+                      <span class="text-accent font-medium">{{ selected.reviews.rating.toFixed(1) }} ★ ({{ selected.reviews.count }})</span>
                     </div>
                     <div class="flex items-center justify-between text-sm">
                       <span class="text-text-muted">Uptime do site</span>
@@ -324,7 +463,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
               <div class="bg-surface rounded-lg p-4 border border-border">
                 <div class="flex items-center justify-between mb-3">
                   <h3 class="text-xs uppercase tracking-wider text-text-muted">Próximas Ações ({{ selected.actions.filter((a) => !a.done).length }} pendentes)</h3>
-                  <button @click="store.setTab('actions')" class="text-xs text-gold hover:underline">Ver todas</button>
+                  <button @click="store.setTab('actions')" class="text-xs text-accent hover:underline">Ver todas</button>
                 </div>
                 <ul class="space-y-2">
                   <li v-for="a in selected.actions.filter((a) => !a.done).slice(0, 3)" :key="a.id" class="flex items-start gap-3 text-sm">
@@ -345,7 +484,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                 <div class="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <p class="text-xs text-text-muted uppercase tracking-wider">URL</p>
-                    <a v-if="selected.site.url" :href="selected.site.url" target="_blank" class="text-gold hover:underline break-all">{{ selected.site.url }}</a>
+                    <a v-if="selected.site.url" :href="selected.site.url" target="_blank" class="text-accent hover:underline break-all">{{ selected.site.url }}</a>
                     <span v-else class="text-text-muted">Sem site cadastrado</span>
                   </div>
                   <span class="text-xs px-3 py-1 rounded-full" :class="selected.site.ssl ? 'bg-emerald-dim text-emerald' : 'bg-amber-dim text-amber'">
@@ -362,7 +501,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                   <div><p class="text-xs text-text-muted">SSL</p><p class="text-sm font-medium mt-1">{{ selected.site.ssl ? "Válido" : "Inválido" }}</p></div>
                   <div><p class="text-xs text-text-muted">Status</p><p class="text-sm font-medium mt-1" :class="selected.site.uptime >= 99 ? 'text-emerald' : 'text-amber'">{{ selected.site.uptime >= 99 ? "Online" : "Instável" }}</p></div>
                 </div>
-                <button v-if="!editingPresence" @click="editingPresence = true" class="mt-5 text-xs px-3 py-2 rounded-lg border border-border hover:border-gold/40 hover:text-gold">Editar site e Google</button>
+                <button v-if="!editingPresence" @click="editingPresence = true" class="mt-5 text-xs px-3 py-2 rounded-lg border border-border hover:border-gold/40 hover:text-accent">Editar site e Google</button>
               </div>
 
               <div v-if="editingPresence" class="bg-surface rounded-lg p-5 border border-border space-y-4">
@@ -375,22 +514,94 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                   <label class="text-xs text-text-muted">Uptime<input v-model.number="siteDraft.uptime" type="number" step="0.1" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">Páginas<input v-model.number="siteDraft.pages" type="number" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">SEO<input v-model.number="siteDraft.seoScore" type="number" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
-                  <label class="text-xs text-text-muted flex items-end gap-2 pb-2"><input v-model="siteDraft.ssl" type="checkbox" class="accent-gold w-4 h-4" /> SSL ativo</label>
+                  <label class="text-xs text-text-muted flex items-end gap-2 pb-2"><input v-model="siteDraft.ssl" type="checkbox" class="accent-primary w-4 h-4" /> SSL ativo</label>
                   <label class="text-xs text-text-muted">Categoria Google<input v-model="googleDraft.category" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">Endereço<input v-model="googleDraft.address" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">Telefone Google<input v-model="googleDraft.phone" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">Horário<input v-model="googleDraft.hours" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
                   <label class="text-xs text-text-muted">Completude<input v-model.number="googleDraft.completeness" type="number" class="mt-1 w-full bg-ink border border-border rounded-md px-3 py-2 text-sm text-text" /></label>
-                  <label class="text-xs text-text-muted flex items-end gap-2 pb-2"><input v-model="googleDraft.verified" type="checkbox" class="accent-gold w-4 h-4" /> Perfil verificado</label>
+                  <label class="text-xs text-text-muted flex items-end gap-2 pb-2"><input v-model="googleDraft.verified" type="checkbox" class="accent-primary w-4 h-4" /> Perfil verificado</label>
                 </div>
                 <div class="flex gap-2">
-                  <button @click="savePresence" :disabled="store.saving" class="px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium disabled:opacity-60">Salvar</button>
+                  <button @click="savePresence" :disabled="store.saving" class="px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium disabled:opacity-60">Salvar</button>
                   <button @click="editingPresence = false" class="px-4 py-2 rounded-lg border border-border text-sm">Cancelar</button>
                 </div>
               </div>
             </div>
 
             <div v-else-if="store.activeTab === 'google'" class="space-y-4 animate-fadeIn">
+              <div class="bg-surface rounded-lg p-5 border border-border" aria-label="Sincronização Google">
+                <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+                  <div>
+                    <h3 class="font-display text-lg">Sincronização com o Google</h3>
+                    <p class="text-xs text-text-muted mt-1">Perfil, avaliações e métricas disponíveis (somente leitura).</p>
+                  </div>
+                  <span
+                    v-if="googleLastSyncAt && !googleLastSyncFailed"
+                    class="text-xs px-3 py-1 rounded-full bg-emerald-dim text-emerald"
+                  >
+                    Google atualizado em {{ formatGoogleSyncDateTime(googleLastSyncAt) }}
+                  </span>
+                  <span
+                    v-else-if="googleLastSyncAt"
+                    class="text-xs px-3 py-1 rounded-full bg-rose-dim text-rose"
+                  >
+                    Última tentativa em {{ formatGoogleSyncDateTime(googleLastSyncAt) }}
+                  </span>
+                  <span v-else class="text-xs px-3 py-1 rounded-full bg-amber-dim text-amber">Google sem sincronização</span>
+                </div>
+
+                <p v-if="googleLastSyncFailed" class="text-xs text-rose mt-1 mb-3">
+                  Última sync com erro{{ googleLastSync?.error ? ': ' + googleLastSync.error : '.' }}
+                </p>
+
+                <p v-if="googleSyncError" class="text-sm text-rose bg-rose-dim rounded-lg px-4 py-3 mb-3">{{ googleSyncError }}</p>
+                <p v-else-if="googleSyncNotice" class="text-sm text-emerald bg-emerald-dim rounded-lg px-4 py-3 mb-3">{{ googleSyncNotice }}</p>
+
+                <div class="flex items-center gap-3 flex-wrap">
+                  <button
+                    @click="syncGoogleNow"
+                    :disabled="googleSyncing"
+                    class="px-4 py-2.5 rounded-lg bg-gradient-btn text-ink text-sm font-medium hover:opacity-90 disabled:opacity-60"
+                  >Sincronizar agora</button>
+                  <button
+                    v-if="firstSyncPending || reconciliationPreview"
+                    @click="previewReconciliation"
+                    :disabled="googleSyncing"
+                    aria-label="Ver prévia"
+                    class="px-4 py-2.5 rounded-lg border border-border text-sm font-medium hover:border-gold/50 hover:text-accent disabled:opacity-60"
+                  >Ver prévia da reconciliação</button>
+                </div>
+
+                <div v-if="reconciliationPreview" class="mt-4 rounded-lg border border-border p-4" aria-label="Prévia da reconciliação">
+                  <template v-if="reconciliationPreview.needed">
+                    <h4 class="text-sm font-medium mb-3">Reconciliação da primeira sync — prévia (nada foi gravado)</h4>
+                    <dl class="grid grid-cols-3 gap-3 text-sm mb-4">
+                      <div class="bg-ink rounded-lg p-3 text-center">
+                        <dt class="text-xs text-text-muted uppercase tracking-wider">Casadas</dt>
+                        <dd class="font-display text-2xl mt-1 text-emerald">{{ reconciliationPreview.matched }}</dd>
+                      </div>
+                      <div class="bg-ink rounded-lg p-3 text-center">
+                        <dt class="text-xs text-text-muted uppercase tracking-wider">Só manuais</dt>
+                        <dd class="font-display text-2xl mt-1 text-amber">{{ reconciliationPreview.unmatchedManual }}</dd>
+                      </div>
+                      <div class="bg-ink rounded-lg p-3 text-center">
+                        <dt class="text-xs text-text-muted uppercase tracking-wider">Só no Google</dt>
+                        <dd class="font-display text-2xl mt-1 text-blue">{{ reconciliationPreview.unmatchedGoogle }}</dd>
+                      </div>
+                    </dl>
+                    <p class="text-xs text-text-muted mb-4">
+                      Linhas manuais sem par serão arquivadas em backup antes de remover; só então as linhas do Google são inseridas. Nada é duplicado.
+                    </p>
+                    <button
+                      @click="applyReconciliation"
+                      :disabled="googleSyncing"
+                      class="px-4 py-2.5 rounded-lg bg-gradient-btn text-ink text-sm font-medium hover:opacity-90 disabled:opacity-60"
+                    >Aplicar reconciliação</button>
+                  </template>
+                  <p v-else class="text-sm text-text-muted">Reconciliação da primeira sync já concluída.</p>
+                </div>
+              </div>
               <div class="bg-surface rounded-lg p-5 border border-border">
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
                   <h3 class="font-display text-lg">{{ selected.google.name || "Sem perfil" }}</h3>
@@ -408,19 +619,19 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     <div class="flex justify-between text-sm"><span class="text-text-muted">Posts</span><span class="font-medium">{{ selected.google.posts }}</span></div>
                     <div>
                       <div class="flex justify-between text-xs mb-1"><span>Completude do perfil</span><span>{{ selected.google.completeness }}%</span></div>
-                      <div class="h-2 bg-ink rounded-full overflow-hidden"><div class="h-full bg-gold" :style="{ width: selected.google.completeness + '%' }"></div></div>
+                      <div class="h-2 bg-ink rounded-full overflow-hidden"><div class="h-full bg-primary" :style="{ width: selected.google.completeness + '%' }"></div></div>
                     </div>
                   </div>
                 </div>
-                <button @click="store.setTab('site')" class="mt-4 text-xs text-gold hover:underline">Editar dados do perfil</button>
+                <button @click="store.setTab('site')" class="mt-4 text-xs text-accent hover:underline">Editar dados do perfil</button>
               </div>
             </div>
 
             <div v-else-if="store.activeTab === 'reviews'" class="space-y-4 animate-fadeIn">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-surface rounded-lg p-5 border border-border text-center">
-                  <p class="font-display text-5xl text-gold">{{ selected.reviews.rating.toFixed(1) }}</p>
-                  <p class="text-gold mt-1">{{ stars(selected.reviews.rating) }}</p>
+                  <p class="font-display text-5xl text-accent">{{ selected.reviews.rating.toFixed(1) }}</p>
+                  <p class="text-accent mt-1">{{ stars(selected.reviews.rating) }}</p>
                   <p class="text-xs text-text-muted mt-2">{{ selected.reviews.count }} avaliações</p>
                 </div>
                 <div class="md:col-span-2 bg-surface rounded-lg p-5 border border-border">
@@ -440,7 +651,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                       <p class="font-medium text-sm">{{ r.author }}</p>
                       <div class="flex items-center gap-2">
-                        <span class="text-gold text-xs">{{ stars(r.rating) }}</span>
+                        <span class="text-accent text-xs">{{ stars(r.rating) }}</span>
                         <button @click="store.toggleReview(r.id, !r.replied)" class="text-[10px] px-2 py-0.5 rounded-full" :class="r.replied ? 'bg-emerald-dim text-emerald' : 'bg-amber-dim text-amber'">{{ r.replied ? "Respondida" : "Sem resposta" }}</button>
                         <button @click="store.removeReview(r.id)" class="text-[10px] px-2 py-0.5 rounded-full text-rose hover:bg-rose-dim">Excluir</button>
                       </div>
@@ -459,7 +670,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                   <input v-model="newReview.date" type="date" class="bg-ink border border-border rounded-md px-3 py-2 text-sm" />
                   <input v-model="newReview.text" placeholder="Comentário" class="bg-ink border border-border rounded-md px-3 py-2 text-sm" />
                 </div>
-                <button @click="addReview" class="mt-3 px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium">Adicionar</button>
+                <button @click="addReview" class="mt-3 px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium">Adicionar</button>
               </div>
             </div>
 
@@ -494,7 +705,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     <option value="high">Alta</option>
                   </select>
                 </div>
-                <button @click="addRequest" class="mt-3 px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium">Adicionar</button>
+                <button @click="addRequest" class="mt-3 px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium">Adicionar</button>
               </div>
             </div>
 
@@ -525,7 +736,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                   </select>
                   <input v-model="newHistory.date" type="date" class="bg-ink border border-border rounded-md px-3 py-2 text-sm" />
                 </div>
-                <button @click="addHistory" class="mt-3 px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium">Adicionar</button>
+                <button @click="addHistory" class="mt-3 px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium">Adicionar</button>
               </div>
             </div>
 
@@ -571,7 +782,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     <option value="overdue">Atrasado</option>
                   </select>
                 </div>
-                <button @click="addInvoice" class="mt-3 px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium">Adicionar</button>
+                <button @click="addInvoice" class="mt-3 px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium">Adicionar</button>
               </div>
             </div>
 
@@ -588,7 +799,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
 
             <div v-else-if="store.activeTab === 'actions'" class="space-y-3 animate-fadeIn">
               <div v-for="a in selected.actions" :key="a.id" class="bg-surface rounded-lg p-4 border border-border flex items-start gap-3">
-                <input type="checkbox" :checked="a.done" @change="store.toggleAction(selected.company.id, a.id)" class="mt-1 accent-gold w-4 h-4" />
+                <input type="checkbox" :checked="a.done" @change="store.toggleAction(selected.company.id, a.id)" class="mt-1 accent-primary w-4 h-4" />
                 <div class="flex-1">
                   <p class="font-medium text-sm" :class="a.done ? 'line-through text-text-muted' : ''">{{ a.title }}</p>
                   <p class="text-xs text-text-muted mt-1">{{ a.description }}</p>
@@ -607,7 +818,7 @@ const updateInvoiceStatus = async (invoice: { id: string; month: string; amount:
                     <option value="high">Alta</option>
                   </select>
                 </div>
-                <button @click="addAction" class="mt-3 px-4 py-2 rounded-lg bg-gold text-ink text-sm font-medium">Adicionar</button>
+                <button @click="addAction" class="mt-3 px-4 py-2 rounded-lg bg-gradient-btn text-ink text-sm font-medium">Adicionar</button>
               </div>
             </div>
           </div>

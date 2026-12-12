@@ -54,7 +54,7 @@ const formatDate = (value: string): string => {
       <div v-for="row in distributionRows" :key="row.star" class="flex items-center gap-3">
         <span class="w-8 shrink-0 text-sm">{{ row.star }}★</span>
         <div class="flex-1 h-3 rounded-full bg-surface overflow-hidden">
-          <div class="h-full bg-gold" :style="{ width: row.percent + '%' }" />
+          <div class="h-full bg-primary" :style="{ width: row.percent + '%' }" />
         </div>
         <span class="w-8 shrink-0 text-right text-sm text-text-muted">{{ row.count }}</span>
       </div>
@@ -67,7 +67,7 @@ const formatDate = (value: string): string => {
       <article v-for="review in reviews" :key="review.id" class="glass-panel rounded-2xl p-4">
         <div class="flex items-start justify-between gap-3">
           <p class="font-medium text-sm">{{ review.author }}</p>
-          <p class="text-gold text-sm shrink-0">{{ stars(review.rating) }}</p>
+          <p class="text-accent text-sm shrink-0">{{ stars(review.rating) }}</p>
         </div>
         <p v-if="review.text.trim()" class="text-sm text-text-muted mt-2">{{ review.text }}</p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-xs">

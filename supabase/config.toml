@@ -372,6 +372,20 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+# --- Edge Functions (Fase 2 Google) --------------------------------------
+[functions.google-connect]
+# JWT de gestor validado no servidor (_shared/manager.getManagerUser).
+verify_jwt = true
+
+[functions.google-callback]
+# Público (OAuth redirect); validação = state HMAC-SHA256 assinado + exp + allowlist.
+verify_jwt = false
+
+[functions.google-sync]
+# Auth interna: JWT de gestor (manual) OU header x-cron-secret == GOOGLE_CRON_SECRET
+# (agendado, pg_cron/pg_net). verify_jwt=false no gateway; check no servidor.
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

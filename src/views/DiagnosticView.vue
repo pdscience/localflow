@@ -33,7 +33,7 @@ const scoreColor = computed(() => (result.value.score >= 70 ? "bg-emerald" : res
 <template>
   <div class="h-full overflow-y-auto custom-scrollbar p-6 animate-fadeIn">
     <div class="mb-6">
-      <p class="text-xs uppercase tracking-widest text-gold mb-1">Oportunidade comercial</p>
+      <p class="text-xs uppercase tracking-widest text-accent mb-1">Oportunidade comercial</p>
       <h1 class="font-display text-3xl">Diagnóstico de Presença Digital</h1>
       <p class="text-sm text-text-muted mt-1">Informe os dados do negócio para descobrir a oportunidade e o plano mais adequado.</p>
     </div>
@@ -43,26 +43,26 @@ const scoreColor = computed(() => (result.value.score >= 70 ? "bg-emerald" : res
         <h2 class="font-display text-xl mb-2">Dados do negócio</h2>
         <div>
           <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Nome do estabelecimento</label>
-          <input v-model="name" type="text" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 transition-colors" />
+          <input v-model="name" type="text" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors" />
         </div>
         <div>
           <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Possui site profissional?</label>
-          <select v-model="hasSite" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 transition-colors">
+          <select v-model="hasSite" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors">
             <option :value="false">Não possui site</option>
             <option :value="true">Possui site</option>
           </select>
         </div>
         <div>
           <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Última avaliação recebida</label>
-          <input v-model="lastReview" type="text" placeholder="2026-11-20" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 transition-colors" />
+          <input v-model="lastReview" type="text" placeholder="2026-11-20" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors" />
           <p class="text-[11px] text-text-muted mt-1">Informe o ano ou a data completa.</p>
         </div>
         <div>
           <label class="block text-xs uppercase tracking-wider text-text-muted mb-2">Quantidade de avaliações</label>
-          <input v-model.number="reviewCount" type="number" min="0" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-gold/50 transition-colors" />
+          <input v-model.number="reviewCount" type="number" min="0" class="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors" />
         </div>
         <label class="flex items-center gap-3 bg-surface rounded-lg p-4 border border-border cursor-pointer">
-          <input v-model="wantsOwnership" type="checkbox" class="accent-gold w-4 h-4" />
+          <input v-model="wantsOwnership" type="checkbox" class="accent-primary w-4 h-4" />
           <span>
             <span class="block text-sm font-medium">Quer ser proprietário do projeto?</span>
             <span class="block text-xs text-text-muted mt-1">Considera planos de site fixo e manutenção.</span>
@@ -74,7 +74,7 @@ const scoreColor = computed(() => (result.value.score >= 70 ? "bg-emerald" : res
         <template v-if="result.valid">
         <div class="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p class="text-xs uppercase tracking-widest text-gold mb-1">Resultado</p>
+            <p class="text-xs uppercase tracking-widest text-accent mb-1">Resultado</p>
             <h2 class="font-display text-2xl">{{ result.name || "Negócio sem nome" }}</h2>
           </div>
           <span class="text-xs px-3 py-1.5 rounded-full font-medium" :class="levelColor">Presença {{ result.level }}</span>
@@ -95,20 +95,20 @@ const scoreColor = computed(() => (result.value.score >= 70 ? "bg-emerald" : res
           <p class="text-sm leading-relaxed">{{ result.opportunity }}</p>
           <ul class="mt-4 space-y-2">
             <li v-for="action in result.actions" :key="action" class="flex items-start gap-2 text-sm">
-              <span class="text-gold mt-0.5">✓</span>
+              <span class="text-accent mt-0.5">✓</span>
               <span>{{ action }}</span>
             </li>
           </ul>
         </div>
 
-        <div v-if="recommendedPlan" class="bg-gold-dim rounded-lg p-5 border border-gold/30 flex items-center justify-between gap-4 flex-wrap">
+        <div v-if="recommendedPlan" class="bg-primary-dim rounded-lg p-5 border border-primary/30 flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <p class="text-xs uppercase tracking-wider text-gold mb-1">Plano recomendado</p>
+            <p class="text-xs uppercase tracking-wider text-accent mb-1">Plano recomendado</p>
             <p class="font-display text-xl text-text">{{ recommendedPlan.name }}</p>
             <p class="text-xs text-text-muted mt-1">{{ recommendedPlan.description }}</p>
           </div>
           <div class="text-right">
-            <p class="font-display text-2xl text-gold">{{ recommendedPlan.price }}</p>
+            <p class="font-display text-2xl text-accent">{{ recommendedPlan.price }}</p>
             <p class="text-[11px] text-text-muted">{{ recommendedPlan.period }}</p>
           </div>
         </div>

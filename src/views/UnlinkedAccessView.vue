@@ -16,9 +16,9 @@ const logout = async () => {
     <div class="w-full max-w-md glass-panel rounded-2xl p-8 space-y-5 text-center animate-fadeIn">
       <h1 class="font-display text-3xl">Acesso não vinculado</h1>
       <p class="text-sm text-text-muted">
-        Este login não está vinculado a uma empresa nem à gestão do LocalFlow. Se você é cliente, peça um novo acesso à agência; se é gestor, verifique o e-mail utilizado.
+        Este login não está vinculado a uma empresa nem à gestão do Pulsar GO. Se você é cliente, peça um novo acesso à agência; se é gestor, verifique o e-mail utilizado.
       </p>
-      <button @click="logout" class="w-full py-3 rounded-lg bg-gold text-ink font-medium hover:bg-gold-soft transition-colors">
+      <button @click="logout" class="w-full py-3 rounded-lg bg-gradient-btn text-ink font-medium hover:opacity-90 transition-colors">
         Sair
       </button>
     </div>

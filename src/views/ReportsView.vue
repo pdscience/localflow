@@ -27,7 +27,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
 <template>
   <div class="h-full overflow-y-auto custom-scrollbar p-6 space-y-6 animate-fadeIn">
     <div>
-      <p class="text-xs uppercase tracking-widest text-gold mb-1">Visão consolidada</p>
+      <p class="text-xs uppercase tracking-widest text-accent mb-1">Visão consolidada</p>
       <h1 class="font-display text-3xl">Relatórios</h1>
       <p class="text-sm text-text-muted mt-1">Indicadores de presença digital e receita da carteira.</p>
     </div>
@@ -40,7 +40,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
       </div>
       <div class="glass-panel rounded-xl p-5 card-glow">
         <p class="text-xs text-text-muted uppercase tracking-wider">MRR</p>
-        <p class="font-display text-3xl mt-2 text-gold">R$ {{ mrr.toLocaleString("pt-BR") }}</p>
+        <p class="font-display text-3xl mt-2 text-accent">R$ {{ mrr.toLocaleString("pt-BR") }}</p>
         <p class="text-xs mt-2 text-text-muted">receita recorrente</p>
       </div>
       <div class="glass-panel rounded-xl p-5 card-glow">
@@ -68,7 +68,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
               <span class="font-medium whitespace-nowrap">R$ {{ row.value.toLocaleString("pt-BR") }}</span>
             </div>
             <div class="h-2 bg-ink rounded-full overflow-hidden">
-              <div class="h-full bg-gold/80 rounded-full" :style="{ width: (row.value / maxRevenue * 100) + '%' }"></div>
+              <div class="h-full bg-primary/80 rounded-full" :style="{ width: (row.value / maxRevenue * 100) + '%' }"></div>
             </div>
           </div>
         </div>
@@ -77,7 +77,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
       <div class="glass-panel rounded-xl p-6">
         <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
           <h2 class="font-display text-xl">Detalhe por cliente</h2>
-          <select :value="store.selectedId" @change="onSelect" class="bg-surface border border-border rounded-lg text-sm px-3 py-2 outline-none focus:border-gold/50">
+          <select :value="store.selectedId" @change="onSelect" class="bg-surface border border-border rounded-lg text-sm px-3 py-2 outline-none focus:border-primary/50">
             <option v-for="c in store.clientsList" :key="c.company.id" :value="c.company.id">{{ c.company.name }}</option>
           </select>
         </div>
@@ -103,7 +103,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
         <h2 class="font-display text-xl mb-4">Métricas registradas</h2>
         <div class="flex items-end gap-3 h-40">
           <div v-for="bar in chartBars" :key="bar.label" class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-gold/80 rounded-t-md" :style="{ height: bar.pct + '%' }" :title="bar.value"></div>
+            <div class="w-full bg-primary/80 rounded-t-md" :style="{ height: bar.pct + '%' }" :title="bar.value"></div>
             <span class="text-[10px] text-text-muted text-center leading-tight">{{ bar.label }}</span>
           </div>
         </div>
@@ -118,7 +118,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
           <div v-for="(v, i) in selected.reviews.distribution.slice().reverse()" :key="i" class="flex items-center gap-3 text-xs mb-3">
             <span class="w-6 text-right">{{ 5 - i }}★</span>
             <div class="flex-1 h-2 bg-ink rounded-full overflow-hidden">
-              <div class="h-full bg-gold" :style="{ width: (selected.reviews.count ? (v / selected.reviews.count) * 100 : 0) + '%' }"></div>
+              <div class="h-full bg-primary" :style="{ width: (selected.reviews.count ? (v / selected.reviews.count) * 100 : 0) + '%' }"></div>
             </div>
             <span class="w-8 text-right text-text-muted">{{ v }}</span>
           </div>
@@ -152,7 +152,7 @@ const onSelect = (event: Event) => store.selectClient((event.target as HTMLSelec
               </td>
               <td class="p-3 text-text-muted">{{ planName(c.company.plan) }}</td>
               <td class="p-3"><StatusBadge :status="c.company.status" /></td>
-              <td class="p-3 text-gold">{{ c.reviews.rating.toFixed(1) }} ★</td>
+              <td class="p-3 text-accent">{{ c.reviews.rating.toFixed(1) }} ★</td>
               <td class="p-3">{{ c.metrics[0]?.value ?? "—" }}</td>
               <td class="p-3">{{ c.metrics[1]?.value ?? "—" }}</td>
               <td class="p-3 text-text-muted">{{ c.actions.filter((a) => !a.done).length }}</td>

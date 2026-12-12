@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePortalStore } from "@/stores/portal";
+import { formatGoogleSyncDateTime } from "@/utils/portal";
 import type { InvoiceRow } from "@/types/database";
 
 const portal = usePortalStore();
@@ -32,6 +33,13 @@ const ratingText = computed(() =>
     maximumFractionDigits: 1,
   }),
 );
+
+// Frescor do Google: verde quando atualizado nas últimas 48h; âmbar caso contrário.
+const freshnessBroken = computed(() => (summary.value?.isStale ?? true) || (summary.value?.recentGoogleSyncError ?? false));
+const googleUpdatedAt = computed(() => {
+  const value = summary.value?.lastSyncedAt;
+  return value ? formatGoogleSyncDateTime(value) : "";
+});
 </script>
 
 <template>
@@ -47,18 +55,18 @@ const ratingText = computed(() =>
     <section class="grid grid-cols-2 gap-3" aria-label="Resumo do negócio">
       <div class="glass-panel rounded-2xl p-4">
         <p class="text-xs uppercase tracking-wider text-text-muted">Avaliação média</p>
-        <p class="font-display text-3xl text-gold mt-2">★ {{ ratingText }}</p>
+        <p class="font-display text-3xl text-accent mt-2">★ {{ ratingText }}</p>
         <p class="text-sm text-text-muted mt-1">{{ summary.count }} avaliações</p>
       </div>
       <div class="glass-panel rounded-2xl p-4">
         <p class="text-xs uppercase tracking-wider text-text-muted">Perfil do Google</p>
-        <p class="font-display text-3xl text-gold mt-2">{{ summary.googleCompleteness }}%</p>
+        <p class="font-display text-3xl text-accent mt-2">{{ summary.googleCompleteness }}%</p>
         <p class="text-sm text-text-muted mt-1">completo</p>
       </div>
       <div class="glass-panel rounded-2xl p-4">
         <p class="text-xs uppercase tracking-wider text-text-muted">Site</p>
         <p v-if="summary.hasSite && data?.site?.url" class="text-sm font-medium mt-2 break-all">
-          <a :href="data.site.url" target="_blank" rel="noopener" class="text-gold hover:underline">
+          <a :href="data.site.url" target="_blank" rel="noopener" class="text-accent hover:underline">
             {{ data.site.url }}
           </a>
         </p>
@@ -66,9 +74,18 @@ const ratingText = computed(() =>
       </div>
       <div class="glass-panel rounded-2xl p-4">
         <p class="text-xs uppercase tracking-wider text-text-muted">Solicitações</p>
-        <p class="font-display text-3xl text-gold mt-2">{{ summary.openRequests }}</p>
+        <p class="font-display text-3xl text-accent mt-2">{{ summary.openRequests }}</p>
         <p class="text-sm text-text-muted mt-1">em aberto</p>
       </div>
+    </section>
+
+    <section class="glass-panel rounded-2xl p-4" aria-label="Frescor dos dados do Google">
+      <p v-if="!freshnessBroken && summary.lastSyncedAt" class="text-sm text-emerald">
+        Google atualizado em {{ googleUpdatedAt }}
+      </p>
+      <p v-else class="text-sm text-amber">
+        Dados do Google desatualizados — a agência já está cuidando disso.
+      </p>
     </section>
 
     <section class="glass-panel rounded-2xl p-4" aria-label="Última avaliação">

@@ -23,6 +23,8 @@ export interface Company {
   planPriceMonthly: number;
   status: "active" | "onboarding" | "paused" | "churned";
   createdAt: string;
+  /** Reconciliação da primeira sync Google concluída (clients.google_reconciled_at). */
+  googleReconciledAt?: string | null;
   notes?: string;
 }
 
